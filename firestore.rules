@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() <= 100 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedShipment(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.trackingNumber is string && data.trackingNumber.size() >= 2 && data.trackingNumber.size() <= 64 &&
+             data.notifyEnabled is bool &&
+             (!('origin' in data) || (data.origin is string && data.origin.size() <= 120)) &&
+             (!('destination' in data) || (data.destination is string && data.destination.size() <= 120)) &&
+             (!('lastStatus' in data) || (data.lastStatus is string && data.lastStatus.size() <= 64)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTrackingHistory(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.trackingNumber is string && data.trackingNumber.size() >= 2 && data.trackingNumber.size() <= 64 &&
+             data.searchedAt is timestamp && data.searchedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'address', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'address', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'phone', 'address', 'updatedAt'])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /saved_shipments/{shipmentKey} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(shipmentKey) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(shipmentKey) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['userId', 'trackingNumber', 'notifyEnabled', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'trackingNumber', 'notifyEnabled', 'origin', 'destination', 'lastStatus', 'createdAt', 'updatedAt']) &&
+                         isValidSavedShipment(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(shipmentKey) &&
+                         request.auth.uid == userId &&
+                         isValidSavedShipment(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().trackingNumber == existing().trackingNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['notifyEnabled', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['origin', 'destination', 'lastStatus', 'notifyEnabled', 'updatedAt'])
+                         );
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(shipmentKey) && request.auth.uid == userId;
+      }
+
+      match /tracking_history/{historyKey} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(historyKey) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(historyKey) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll(['userId', 'trackingNumber', 'searchedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'trackingNumber', 'searchedAt']) &&
+                         isValidTrackingHistory(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(historyKey) &&
+                         request.auth.uid == userId &&
+                         isValidTrackingHistory(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().trackingNumber == existing().trackingNumber &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['searchedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(historyKey) && request.auth.uid == userId;
+      }
+    }
+  }
+}

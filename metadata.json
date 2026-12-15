@@ -1,0 +1,6 @@
+{
+  "name": "Tedools",
+  "description": "Tedools Global Logistics cargo tracking, waybill payment, parcel consolidation, and delivery management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

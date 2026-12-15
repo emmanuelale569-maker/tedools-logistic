@@ -1,0 +1,119 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer profile stored in Firestore",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Customer display name"
+        },
+        "email": {
+          "type": "string",
+          "description": "Customer email address"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Customer phone number"
+        },
+        "address": {
+          "type": "string",
+          "description": "Saved delivery address"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "SavedShipment": {
+      "title": "SavedShipment",
+      "description": "Customer saved waybill / tracking number with notification preference",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner"
+        },
+        "trackingNumber": {
+          "type": "string",
+          "description": "Normalized waybill or carrier tracking number"
+        },
+        "notifyEnabled": {
+          "type": "boolean",
+          "description": "Whether alerts are enabled for this shipment"
+        },
+        "origin": {
+          "type": "string",
+          "description": "Cached origin city"
+        },
+        "destination": {
+          "type": "string",
+          "description": "Cached destination city"
+        },
+        "lastStatus": {
+          "type": "string",
+          "description": "Last known shipment status key"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["userId", "trackingNumber", "notifyEnabled", "createdAt", "updatedAt"]
+    },
+    "TrackingHistoryItem": {
+      "title": "TrackingHistoryItem",
+      "description": "Recent tracking number lookup recorded for the signed-in user",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner"
+        },
+        "trackingNumber": {
+          "type": "string",
+          "description": "Normalized tracking number"
+        },
+        "searchedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of lookup (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["userId", "trackingNumber", "searchedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profile keyed by Firebase Auth UID"
+    },
+    "/users/{userId}/saved_shipments/{shipmentKey}": {
+      "schema": { "$ref": "#/entities/SavedShipment" },
+      "description": "Customer saved shipments and notification preferences"
+    },
+    "/users/{userId}/tracking_history/{historyKey}": {
+      "schema": { "$ref": "#/entities/TrackingHistoryItem" },
+      "description": "Recent tracking lookups synced across devices"
+    }
+  }
+}

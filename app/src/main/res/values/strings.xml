@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Tedools</string>
+    <string name="brand_title">Tedools Global</string>
+    <string name="brand_subtitle">LOGISTICS</string>
+    <string name="powered_by">Powered by Smart Digital Enterprise</string>
+    <string name="search_hint">Enter waybill or tracking number</string>
+    <string name="track_button">Track</string>
+    <string name="contact_support">Contact Support</string>
+</resources>
